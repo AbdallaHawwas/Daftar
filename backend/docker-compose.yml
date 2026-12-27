@@ -1,0 +1,54 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: daftar
+      MYSQL_USER: daftar
+      MYSQL_PASSWORD: daftar-local
+      MYSQL_ROOT_PASSWORD: daftar-root
+    ports:
+      - "33306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pdaftar-root"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "36379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+    ports:
+      - "8080:8080"
+    environment:
+      APP_NAME: Daftar
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_KEY: daftarlocaldevappkey32characters
+      HTTP_ADDR: 0.0.0.0:8080
+      APP_ORIGIN: http://127.0.0.1:5173
+      DATABASE_DSN: daftar:daftar-local@tcp(mysql:3306)/daftar?parseTime=true&charset=utf8mb4&loc=UTC
+      REDIS_ADDR: redis:6379
+      MIGRATE: "1"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
