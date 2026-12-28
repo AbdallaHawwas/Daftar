@@ -1,0 +1,9 @@
+.daftar-import{padding:1.25rem;display:grid;gap:1rem}
+.daftar-import :is(h2,h3,p){margin:0}
+.daftar-import-fields,.daftar-import-actions,.daftar-import-commit{display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end}
+.daftar-import-fields label{display:grid;gap:.35rem;min-width:min(100%,12rem)}
+.daftar-import-fields input[type=file]{max-width:100%}
+.daftar-import-preview{display:grid;gap:.75rem}
+.daftar-import-preview ul{margin:0;padding-inline-start:1rem}
+.daftar-import-commit{align-items:center}
+.daftar-import-commit label{display:flex;align-items:center;gap:.4rem}

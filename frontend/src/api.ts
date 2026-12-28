@@ -3,7 +3,7 @@ let currentTenant = '';
 export function selectTenant(id:string){currentTenant=id;localStorage.setItem('daftar-tenant',id)}
 export async function api(path:string, options:RequestInit={}) {
  const response=await fetch('/api/'+path,{...options,credentials:'same-origin',headers:{'Content-Type':'application/json',...(currentTenant?{'X-Tenant-ID':currentTenant}:{}),...options.headers}});
- const result=await response.json();if(!response.ok)throw new Error(result.error?.message||'تعذر الاتصال بالخادم');return result.data??result;
+ const result=await response.json();if(!response.ok)throw Object.assign(new Error(result.error?.message||'تعذر الاتصال بالخادم'),{status:response.status});return result.data??result;
 }
 export function post(path:string,data:unknown,headers:Record<string,string>={}){return api(path,{method:'POST',body:JSON.stringify(data),headers})}
 export async function download(path:string,name:string){const r=await fetch('/api/'+path,{headers:{'X-Tenant-ID':currentTenant}});if(!r.ok)throw new Error('تعذر تصدير البيانات');const url=URL.createObjectURL(await r.blob());const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}

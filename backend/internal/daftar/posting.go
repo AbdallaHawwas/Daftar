@@ -16,7 +16,7 @@ func (s *Store) SaveDraft(ctx context.Context, a Actor, d Document, key string) 
 	if !allowed(a.Role, d.Kind) {
 		return d, ErrForbidden
 	}
-	if len(key) < 8 || len(key) > 100 {
+	if len(key) < 8 || len(key) > 100 || strings.HasPrefix(strings.ToUpper(key), "POS:") {
 		return d, invalid("مفتاح منع التكرار مطلوب (8–100 حرف)")
 	}
 	if e := validateDate(d.Date); e != nil {
@@ -84,6 +84,10 @@ func (s *Store) Post(ctx context.Context, a Actor, id int64) (Document, error) {
 	return d, e
 }
 func post(tx *sql.Tx, a Actor, d *Document) error {
+	return postWithSaleCollected(tx, a, d, decimal.Zero)
+}
+
+func postWithSaleCollected(tx *sql.Tx, a Actor, d *Document, collected decimal.Decimal) error {
 	var closed, stockDate sql.NullString
 	if e := tx.QueryRow("SELECT name,currency,closed_through,stock_date FROM tenants WHERE id=?", a.TenantID).Scan(&d.CompanyName, &d.Currency, &closed, &stockDate); e != nil {
 		return e
@@ -289,6 +293,7 @@ func post(tx *sql.Tx, a Actor, d *Document) error {
 			if e != nil || rate.GreaterThan(D("100")) {
 				return invalid("الضريبة غير صالحة")
 			}
+			l.TaxInclusive = false
 			var origin Line
 			if linked {
 				if l.OriginLine < 0 || l.OriginLine >= len(ref.Lines) {
@@ -308,12 +313,14 @@ func post(tx *sql.Tx, a Actor, d *Document) error {
 					discount = D(origin.Discount).Mul(q).Div(D(origin.Quantity)).Round(2)
 					l.Price = origin.Price
 					l.Tax = origin.Tax
+					l.TaxInclusive = origin.TaxInclusive
 					l.Discount = money(discount)
 				}
 			}
 			if d.Kind == "sale" {
 				rate = D(str(p.Data, "tax"))
 				l.Tax = rate.String()
+				l.TaxInclusive = str(p.Data, "price_includes_tax") == "true"
 				if a.Role == "sales" {
 					if !price.Equal(D(str(p.Data, "retail_price"))) && !price.Equal(D(str(p.Data, "wholesale_price"))) {
 						return ErrForbidden
@@ -327,7 +334,7 @@ func post(tx *sql.Tx, a Actor, d *Document) error {
 			if n.IsNegative() {
 				return invalid("الخصم أكبر من قيمة السطر")
 			}
-			t := n.Mul(rate).Div(D("100")).Round(2)
+			n, t := lineAmounts(n, rate, l.TaxInclusive)
 			l.Net = money(n)
 			l.TaxAmount = money(t)
 			net = net.Add(n)
@@ -408,7 +415,7 @@ func post(tx *sql.Tx, a Actor, d *Document) error {
 				if e = tx.QueryRow("SELECT COALESCE(SUM(debit-credit),0) FROM ledger WHERE tenant_id=? AND party_id=? AND account='1100'", a.TenantID, d.PartyID).Scan(&bal); e != nil {
 					return e
 				}
-				if D(bal).Add(total).GreaterThan(limit) {
+				if D(bal).Add(total).Sub(collected).GreaterThan(limit) {
 					return conflict("تم تجاوز حد الائتمان")
 				}
 			}
@@ -511,7 +518,7 @@ func post(tx *sql.Tx, a Actor, d *Document) error {
 			if n != 1 {
 				return invalid("حساب غير موجود: " + en.Account)
 			}
-			if _, e := tx.Exec("INSERT INTO ledger(tenant_id,document_id,account,party_id,debit,credit,date) VALUES(?,?,?,?,?,?,?)", a.TenantID, d.ID, en.Account, en.PartyID, en.Debit, en.Credit, d.Date); e != nil {
+			if _, e := tx.Exec("INSERT INTO ledger(tenant_id,document_id,account,party_id,debit,credit,date) VALUES(?,?,?,?,?,?,?)", a.TenantID, d.ID, en.Account, en.PartyID, money(D(en.Debit)), money(D(en.Credit)), d.Date); e != nil {
 				return e
 			}
 		}

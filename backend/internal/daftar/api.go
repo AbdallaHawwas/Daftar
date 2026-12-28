@@ -253,6 +253,34 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		} else {
 			e = ErrNotFound
 		}
+	case "pos":
+		if method != "POST" || (path != "pos/quote" && path != "pos/checkout") {
+			e = ErrNotFound
+			break
+		}
+		var v POSRequest
+		if e = body(w, r, &v); e == nil {
+			if path == "pos/quote" {
+				result, e = s.Store.QuotePOS(ctx, a, v)
+			} else {
+				result, e = s.Store.CheckoutPOS(ctx, a, v, r.Header.Get("Idempotency-Key"))
+			}
+		}
+	case "imports":
+		if method != "POST" || (path != "imports/preview" && path != "imports/apply") {
+			e = ErrNotFound
+			break
+		}
+		var v ImportCSVRequest
+		if e = body(w, r, &v); e == nil {
+			result, e = s.Store.ImportCSV(ctx, a, v, path == "imports/apply")
+		}
+	case "catalog":
+		if path != "catalog/products" || method != "GET" {
+			e = ErrNotFound
+		} else {
+			result, e = s.Store.CatalogProducts(ctx, a, r.URL.Query())
+		}
 	case "documents":
 		if method == "GET" && len(parts) == 1 {
 			offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))

@@ -23,6 +23,7 @@ type Line struct {
 	Price        string `json:"price"`
 	Discount     string `json:"discount"`
 	Tax          string `json:"tax"`
+	TaxInclusive bool   `json:"tax_inclusive,omitempty"`
 	Factor       string `json:"factor"`
 	Unit         string `json:"unit"`
 	Account      string `json:"account"`

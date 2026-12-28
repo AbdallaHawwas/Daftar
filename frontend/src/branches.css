@@ -1,0 +1,8 @@
+.daftar-branches{display:grid;gap:1rem}
+.daftar-branch-panel{min-width:0}
+.daftar-branch-toolbar{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:.75rem;padding:1rem 1.25rem}
+.daftar-branch-toolbar h2{display:flex;align-items:center;gap:.5rem;font-size:1.05rem;margin:0}
+.daftar-branch-toolbar p{margin:.25rem 0 0}
+.daftar-branch-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.daftar-branch-actions select{background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:.5rem;padding:.4rem .6rem}
+.daftar-branch-active{display:flex;align-items:center;gap:.45rem}
