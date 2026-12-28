@@ -33,6 +33,7 @@ services:
     environment:
       APP_NAME: Daftar
       APP_ENV: local
+      APP_KEY: ${DAFTAR_APP_KEY:-}
       APP_ORIGIN: ${DAFTAR_APP_ORIGIN:-http://localhost:${DAFTAR_HTTP_PORT:-5173}}
       COOKIE_SECURE: ${DAFTAR_COOKIE_SECURE:-false}
       DATABASE_DSN: "daftar:${DAFTAR_DB_PASSWORD:-daftar-local}@tcp(db:3306)/daftar?parseTime=true&charset=utf8mb4&loc=UTC"
