@@ -1,0 +1,12 @@
+.product-catalog-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(14rem,100%),1fr));gap:.8rem;padding:1rem}
+.product-catalog-item{display:grid;align-content:start;gap:.45rem;padding:.85rem;border:1px solid var(--border);border-radius:.7rem;overflow-wrap:anywhere}
+.product-catalog-title,.product-catalog-price{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.product-catalog-title h3{margin:0;font-size:.94rem}
+.product-catalog-pagination{display:flex;align-items:center;justify-content:center;gap:.75rem;padding:.85rem;flex-wrap:wrap}
+.product-catalog-switch{display:flex;gap:.3rem}
+.catalog-product-picker{min-width:12rem;display:grid;gap:.35rem}
+.catalog-product-options{min-width:12rem;max-width:18rem;display:grid;gap:.35rem;padding:.45rem;border:1px solid var(--border);border-radius:.6rem;background:var(--surface)}
+.catalog-product-options ul{padding:0;margin:0;list-style:none;max-height:11rem;overflow:auto}
+.catalog-product-options li button{height:auto;width:100%;text-align:start;border-radius:.35rem;overflow-wrap:anywhere}
+.catalog-product-options li button:hover{background:var(--tint)}
+.catalog-product-nav{display:flex;justify-content:space-between}

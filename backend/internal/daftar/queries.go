@@ -71,8 +71,21 @@ func (s *Store) Report(ctx context.Context, a Actor, kind, from, to string) (any
 	if from == "" {
 		from = "2000-01-01"
 	}
+	now := time.Now()
+	var timezone, today, yesterday string
+	if to == "" || kind == "dashboard" {
+		var err error
+		timezone, err = s.companyTimezone(ctx, a.TenantID)
+		if err != nil {
+			return nil, err
+		}
+		today, yesterday, err = companyReportDates(now, timezone)
+		if err != nil {
+			return nil, err
+		}
+	}
 	if to == "" {
-		to = time.Now().UTC().Format("2006-01-02")
+		to = today
 	}
 	if _, e := time.Parse("2006-01-02", from); e != nil {
 		return nil, invalid("تاريخ البداية غير صالح")
@@ -131,8 +144,23 @@ func (s *Store) Report(ctx context.Context, a Actor, kind, from, to string) (any
 			delete(m, "cost")
 		}
 		m["series"], e = s.Query(ctx, "SELECT date, SUM(CASE WHEN account='4000' THEN credit-debit ELSE 0 END) sales,SUM(CASE WHEN account IN ('1000','1010') THEN debit ELSE 0 END) collections FROM ledger WHERE tenant_id=? AND date BETWEEN ? AND ? GROUP BY date ORDER BY date", a.TenantID, from, to)
-		m["updated_at"] = time.Now().UTC().Format(time.RFC3339)
-		return m, e
+		if e != nil {
+			return nil, e
+		}
+		current, e := s.dashboardDay(ctx, a, today)
+		if e != nil {
+			return nil, e
+		}
+		previous, e := s.dashboardDay(ctx, a, yesterday)
+		if e != nil {
+			return nil, e
+		}
+		m["timezone"] = timezone
+		m["today"] = current
+		m["yesterday"] = previous
+		m["change"] = current.changeFrom(previous)
+		m["updated_at"] = now.UTC().Format(time.RFC3339)
+		return m, nil
 	default:
 		return nil, ErrNotFound
 	}

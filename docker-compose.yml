@@ -1,0 +1,84 @@
+name: daftar-local
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: daftar
+      MYSQL_USER: daftar
+      MYSQL_PASSWORD: ${DAFTAR_DB_PASSWORD:?Set DAFTAR_DB_PASSWORD in the local .env file}
+      MYSQL_ROOT_PASSWORD: ${DAFTAR_DB_ROOT_PASSWORD:?Set DAFTAR_DB_ROOT_PASSWORD in the local .env file}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql -h 127.0.0.1 -u\"$$MYSQL_USER\" \"$$MYSQL_DATABASE\" -N -e 'SELECT 1' >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 4s
+      retries: 25
+      start_period: 10s
+
+  phpmyadmin:
+    image: phpmyadmin:5.2-apache
+    restart: unless-stopped
+    environment:
+      PMA_HOST: db
+    ports:
+      - "127.0.0.1:${DAFTAR_PHPMYADMIN_PORT:-8081}:80"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: ../Dockerfile.backend
+    restart: unless-stopped
+    environment:
+      APP_NAME: Daftar
+      APP_ENV: local
+      APP_KEY: ${DAFTAR_APP_KEY:-}
+      APP_ORIGIN: ${DAFTAR_APP_ORIGIN:-http://localhost:${DAFTAR_HTTP_PORT:-5173}}
+      COOKIE_SECURE: ${DAFTAR_COOKIE_SECURE:-false}
+      DATABASE_DSN: "daftar:${DAFTAR_DB_PASSWORD:?Set DAFTAR_DB_PASSWORD in the local .env file}@tcp(db:3306)/daftar?parseTime=true&charset=utf8mb4&loc=UTC"
+      HTTP_ADDR: "0.0.0.0:8080"
+      MIGRATE: "1"
+      REDIS_ADDR: "redis:6379"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: ../Dockerfile.frontend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${DAFTAR_HTTP_PORT:-5173}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+volumes:
+  mysql_data:

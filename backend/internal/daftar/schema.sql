@@ -14,3 +14,15 @@ CREATE TABLE IF NOT EXISTS outbox (id BIGINT PRIMARY KEY AUTO_INCREMENT, tenant_
 CREATE TABLE IF NOT EXISTS count_sessions (id BIGINT PRIMARY KEY AUTO_INCREMENT, tenant_id BIGINT NOT NULL, warehouse_id BIGINT NOT NULL, status VARCHAR(20) NOT NULL DEFAULT 'counting', data JSON NOT NULL, created_by BIGINT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX(tenant_id,warehouse_id,status));
 CREATE TABLE IF NOT EXISTS subscription_events (id BIGINT PRIMARY KEY AUTO_INCREMENT, tenant_id BIGINT NOT NULL, event_key VARCHAR(190) NOT NULL UNIQUE, plan VARCHAR(20) NOT NULL, status VARCHAR(20) NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS rate_limits (bucket VARCHAR(190) PRIMARY KEY, attempts INT NOT NULL, resets_at DATETIME NOT NULL);
+
+CREATE TABLE IF NOT EXISTS pos_checkouts (
+  tenant_id BIGINT NOT NULL,
+  request_key VARCHAR(100) NOT NULL,
+  request_hash CHAR(64) NOT NULL,
+  document_id BIGINT NOT NULL,
+  result JSON NOT NULL,
+  PRIMARY KEY (tenant_id,request_key),
+  UNIQUE (tenant_id,document_id),
+  FOREIGN KEY (tenant_id) REFERENCES tenants(id),
+  FOREIGN KEY (document_id) REFERENCES documents(id)
+);

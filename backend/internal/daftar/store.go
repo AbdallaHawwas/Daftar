@@ -166,10 +166,8 @@ func (s *Store) SaveResource(ctx context.Context, a Actor, r Resource) (Resource
 				}
 			}
 		case "warehouses":
-			if b := idval(r.Data, "branch_id"); b > 0 {
-				if _, e := resource(tx, a.TenantID, b, "branches"); e != nil {
-					return e
-				}
+			if e := validateWarehouseBranch(tx, a.TenantID, &r); e != nil {
+				return e
 			}
 			if r.ID > 0 && !r.Active {
 				var n int
@@ -181,6 +179,18 @@ func (s *Store) SaveResource(ctx context.Context, a Actor, r Resource) (Resource
 				}
 			}
 		case "parties":
+			if strings.EqualFold(r.Code, posWalkInCode) || str(r.Data, "system_walk_in") != "" {
+				return invalid("بيانات العميل النقدي يديرها نظام الكاشير")
+			}
+			if r.ID > 0 {
+				old, e := resource(tx, a.TenantID, r.ID, r.Kind)
+				if e != nil {
+					return e
+				}
+				if str(old.Data, "system_walk_in") == "true" {
+					return invalid("بيانات العميل النقدي يديرها نظام الكاشير")
+				}
+			}
 			if str(r.Data, "type") != "customer" && str(r.Data, "type") != "supplier" && str(r.Data, "type") != "both" {
 				return invalid("اختر نوع الطرف")
 			}
@@ -195,6 +205,9 @@ func (s *Store) SaveResource(ctx context.Context, a Actor, r Resource) (Resource
 				return invalid("الحسابات المخصصة للمصروفات تبدأ بـ6 أو 7")
 			}
 		case "branches":
+			if e := validateBranchUpdate(tx, a.TenantID, r); e != nil {
+				return e
+			}
 		default:
 			return invalid("نوع سجل غير مدعوم")
 		}
@@ -229,7 +242,7 @@ func mapDBError(e error) error {
 	}
 	return e
 }
-func checkQuota(tx *sql.Tx, tenant int64, kind string) error {
+func checkQuota(tx *sql.Tx, tenant int64, kind string, batchSize ...int) error {
 	var plan, status string
 	var end time.Time
 	if e := tx.QueryRow("SELECT plan,status,trial_ends FROM tenants WHERE id=?", tenant).Scan(&plan, &status, &end); e != nil {
@@ -259,7 +272,11 @@ func checkQuota(tx *sql.Tx, tenant int64, kind string) error {
 	if e != nil {
 		return e
 	}
-	if n >= limit {
+	additions := 1
+	if len(batchSize) > 0 {
+		additions = batchSize[0]
+	}
+	if n+additions > limit {
 		return conflict(fmt.Sprintf("تم بلوغ حد الباقة: %d", limit))
 	}
 	return nil
