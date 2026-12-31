@@ -18,6 +18,17 @@ services:
       retries: 25
       start_period: 10s
 
+  phpmyadmin:
+    image: phpmyadmin:5.2-apache
+    restart: unless-stopped
+    environment:
+      PMA_HOST: db
+    ports:
+      - "127.0.0.1:${DAFTAR_PHPMYADMIN_PORT:-8081}:80"
+    depends_on:
+      db:
+        condition: service_healthy
+
   redis:
     image: redis:7.4-alpine
     restart: unless-stopped
@@ -28,7 +39,9 @@ services:
       retries: 12
 
   api:
-    build: .
+    build:
+      context: ./backend
+      dockerfile: ../Dockerfile.backend
     restart: unless-stopped
     environment:
       APP_NAME: Daftar
@@ -52,7 +65,9 @@ services:
       retries: 12
 
   web:
-    build: ../frontend
+    build:
+      context: ./frontend
+      dockerfile: ../Dockerfile.frontend
     restart: unless-stopped
     ports:
       - "127.0.0.1:${DAFTAR_HTTP_PORT:-5173}:8080"
